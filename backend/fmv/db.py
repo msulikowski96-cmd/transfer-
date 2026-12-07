@@ -228,9 +228,13 @@ def write_tables(engine: Engine, tables: dict[str, pd.DataFrame]) -> None:
         df.to_sql(name, engine, if_exists="append", index=False, chunksize=1000, method="multi")
 
 
-def read_tables(engine: Engine) -> dict[str, pd.DataFrame]:
+def read_tables(engine: Engine, skip: set[str] | frozenset[str] = frozenset()) -> dict[str, pd.DataFrame]:
+    """Read the source tables; tables in ``skip`` come back empty (columns only) to save memory."""
     out = {}
     with engine.connect() as conn:
         for name in SOURCE_TABLES:
-            out[name] = pd.read_sql_table(name, conn, parse_dates=DATE_COLUMNS.get(name))
+            if name in skip:
+                out[name] = pd.read_sql(f"SELECT * FROM {name} LIMIT 0", conn)
+            else:
+                out[name] = pd.read_sql_table(name, conn, parse_dates=DATE_COLUMNS.get(name))
     return out
