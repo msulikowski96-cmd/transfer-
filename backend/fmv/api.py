@@ -45,7 +45,9 @@ class State:
     @property
     def data(self) -> Data:
         if self._data is None:
-            self._data = Data.from_db(self.engine)
+            # the simulator needs clubs, leagues, seasons, team statistics and transfers only
+            skip = {"market_valuations", "injuries", "contracts", "players"}
+            self._data = Data.from_tables(db.read_tables(self.engine, skip=skip))
         return self._data
 
     def rows(self, query) -> list[dict]:
